@@ -105,6 +105,31 @@ test("an older key check cannot clear the new key or advance setup", async () =>
   assert.equal(page.field.value, "");
 });
 
+test("the Linux voice setup link opens the Whisper instructions", async () => {
+  const { readFileSync } = require("node:fs");
+  const requests = [];
+  const context = renderSetup(
+    { platform: "linux", packagedVoice: false, permissions: {} },
+    (name, id) => {
+      if (name !== "getKey") return new Promise(() => {});
+      requests.push([name, id]);
+    },
+  );
+  context.emit("go", "mic");
+  assert.equal(context.link.textContent, "Open the guide");
+  await context.link.onclick();
+  assert.deepEqual(requests, [["getKey", "voiceGuide"]]);
+
+  const main = readFileSync(require.resolve("../app/main"), "utf8");
+  const target = main.match(/voiceGuide:\s*"([^"]+)"/)?.[1];
+  assert.equal(
+    target,
+    "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
+  );
+  const guide = readFileSync(require.resolve("../docs/local.md"), "utf8");
+  assert.match(guide, /^## Add voice with Whisper$/m);
+});
+
 test("both GNOME access rows remember a successful test only on this visit", async () => {
   let fail = false;
   const requests = [];
